@@ -47,5 +47,7 @@ test('membership form happy path', async ({ page, backend }) => {
   expect(payload?.first_name).toBe('Max')
   expect(payload?.email).toBe(TEST_EMAIL)
   expect(payload?.iban).toBe(VALID_IBAN.replace(/\s/g, ''))
+  // the backend parses birthdays strictly as DD.MM.YYYY
+  expect(payload?.birthday).toBe('01.01.1990')
   expect(payload?.token).toBe('test-token')
 })
