@@ -24,7 +24,7 @@ Astro-based static website for SV Eutingen 1947 e.V. Uses TypeScript, Tailwind C
 
 ```
 src/
-├── api/           # API clients (Contentful, backend)
+├── api/           # API clients. contentful.ts: teams, sponsors. events-server.ts: events/fitness, fetched from sve-backend at build time — event pages and form fields are baked from backend data, never Contentful.
 ├── client/        # Browser-side JavaScript
 ├── components/
 │   ├── blocks/    # Page section components
