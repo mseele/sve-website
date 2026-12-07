@@ -1,4 +1,4 @@
-import { membershipApplication } from '@/api/forms'
+import { GENERIC_ERROR_MESSAGE, backendErrorMessage, membershipApplication } from '@/api/forms'
 import {
   checkRequiredInput,
   checkRequiredSelect,
@@ -277,25 +277,17 @@ export function init() {
           button.disabled = true
           const token = (await captcha?.executeAsync())?.response
           const response = await membershipApplication(payload, token)
-          if (response) {
+          if (response.ok) {
             const next = form.querySelector<HTMLDivElement>('#success')
             if (current && next) {
               displayNextStep(title, current, next, 'Mitgliedschaft erfolgreich beantragt')
             }
           } else {
-            notify(
-              'Mitgliedschaft',
-              'Es ist ein Fehler aufgetreten. Bitte versuche es später noch einmal.',
-              true,
-            )
+            notify('Mitgliedschaft', await backendErrorMessage(response), true)
           }
         } catch (err) {
           reportError(err, { component: 'mitgliedschaft' })
-          notify(
-            'Mitgliedschaft',
-            'Es ist ein Fehler aufgetreten. Bitte versuche es später noch einmal.',
-            true,
-          )
+          notify('Mitgliedschaft', GENERIC_ERROR_MESSAGE, true)
         } finally {
           button.disabled = false
           captcha?.reset()

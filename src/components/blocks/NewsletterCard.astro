@@ -91,7 +91,7 @@ const { description, topic } = Astro.props as Props
 </div>
 
 <script>
-  import { manageSubscription } from '@/api/forms'
+  import { GENERIC_ERROR_MESSAGE, backendErrorMessage, manageSubscription } from '@/api/forms'
   import { checkRequiredInput, clearCustomValidityOnInput } from '@/client/forms'
   import { notify } from '@/client/notifications'
   import { reportError } from '@/client/rollbar'
@@ -130,13 +130,18 @@ const { description, topic } = Astro.props as Props
     }
 
     let success = false
+    let failureMessage: string | undefined
     const button = form?.querySelector<HTMLButtonElement>('button[type="submit"]')
     try {
       if (button) button.disabled = true
 
       const token = (await captcha?.executeAsync())?.response
 
-      success = (await manageSubscription(subscribe, email, general, fitness, events, token)).ok
+      const response = await manageSubscription(subscribe, email, general, fitness, events, token)
+      success = response.ok
+      if (!success) {
+        failureMessage = await backendErrorMessage(response)
+      }
       if (success) {
         if (input) input.value = ''
         if (subscribeInput) {
@@ -156,11 +161,7 @@ const { description, topic } = Astro.props as Props
     if (success) {
       notify('Newsletter', 'Du hast dich erfolgreich für unseren Newsletter angemeldet.')
     } else {
-      notify(
-        'Newsletter',
-        'Es ist ein Fehler aufgetreten. Bitte versuche es später noch einmal.',
-        true,
-      )
+      notify('Newsletter', failureMessage ?? GENERIC_ERROR_MESSAGE, true)
     }
   })
 </script>

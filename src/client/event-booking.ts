@@ -1,4 +1,5 @@
 import { BACKEND_API, PREVIEW } from 'astro:env/client'
+import { backendErrorMessage } from '@/api/forms'
 import { convertToEventAvailability } from '@/domain/availability'
 import { reportError } from '@/client/rollbar'
 import type { Booking, BookingResponse, EventAvailability, RawEventCounter } from '@/types'
@@ -95,7 +96,7 @@ export async function bookEvent(
   }
   return {
     success: false,
-    message: 'Es ist ein Fehler aufgetreten. Bitte versuche es später noch einmal.',
+    message: await backendErrorMessage(response),
   }
 }
 
@@ -111,7 +112,7 @@ export async function prebooking(hash: string) {
   }
   return {
     success: false,
-    message: 'Es ist ein Fehler aufgetreten. Bitte versuche es später noch einmal.',
+    message: await backendErrorMessage(response),
   }
 }
 
@@ -129,6 +130,6 @@ export async function prebookWithIban(hash: string, iban: string) {
   }
   return {
     success: false,
-    message: 'Es ist ein Fehler aufgetreten. Bitte versuche es später noch einmal.',
+    message: await backendErrorMessage(response),
   }
 }
