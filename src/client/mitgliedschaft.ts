@@ -370,7 +370,8 @@ function collectData(
             familiy_members_data.push({
               first_name,
               last_name,
-              birthday: labels ? birthday?.split('-').reverse().join('.') : birthday,
+              // the backend parses birthdays strictly as DD.MM.YYYY
+              birthday: birthday?.split('-').reverse().join('.'),
             })
           }
         }
@@ -391,7 +392,9 @@ function collectData(
     city: personal_data_container.querySelector<HTMLInputElement>('#city')?.value,
     email: personal_data_container.querySelector<HTMLInputElement>('#email')?.value,
     phone: personal_data_container.querySelector<HTMLInputElement>('#phone')?.value,
-    birthday: labels ? birthday?.split('-').reverse().join('.') : birthday,
+    // the backend parses birthdays strictly as DD.MM.YYYY, while the date
+    // input's raw value is ISO YYYY-MM-DD
+    birthday: birthday?.split('-').reverse().join('.'),
     iban: labels ? iban : iban?.trim().replace(/\s/g, ''),
     account_owner: payment_data_container.querySelector<HTMLInputElement>('#account_owner')?.value,
     family_members: familiy_members_data,
