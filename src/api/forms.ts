@@ -1,6 +1,27 @@
 import type { MembershipApplication } from '@/types'
 import { BACKEND_API } from 'astro:env/client'
 
+export const GENERIC_ERROR_MESSAGE =
+  'Es ist ein Fehler aufgetreten. Bitte versuche es später noch einmal.'
+
+/**
+ * The backend answers validation failures (ValidationError → 400,
+ * ConflictError → 409) with the user-facing German message as a plain-text
+ * body. 5xx bodies are internal/English, so fall back to the generic
+ * message there.
+ */
+export async function backendErrorMessage(response: Response): Promise<string> {
+  if (response.ok || response.status < 400 || response.status >= 500) {
+    return GENERIC_ERROR_MESSAGE
+  }
+  try {
+    const message = (await response.text()).trim()
+    return message.length > 0 && message.length <= 500 ? message : GENERIC_ERROR_MESSAGE
+  } catch {
+    return GENERIC_ERROR_MESSAGE
+  }
+}
+
 export async function sendContactMessage(
   recipient: string,
   name: string,
@@ -56,13 +77,12 @@ function newsTypes(general: boolean, fitness: boolean, events: boolean) {
 export async function membershipApplication(
   payload: MembershipApplication,
   token: string,
-): Promise<boolean> {
-  const response = await fetch(`${BACKEND_API}/membership/application`, {
+): Promise<Response> {
+  return fetch(`${BACKEND_API}/membership/application`, {
     method: 'POST',
     body: JSON.stringify({ ...payload, token }),
     headers: {
       'Content-Type': 'application/json',
     },
   })
-  return response.ok
 }

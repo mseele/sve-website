@@ -207,12 +207,15 @@ function fillPaymentData(): void {
   check('approve_payment')
 }
 
-async function submitForm(membershipType: string): Promise<CapturedBody> {
+async function submitForm(
+  membershipType: string,
+  responseBuilder: () => Response = () => HttpResponse.json({ success: true }),
+): Promise<CapturedBody> {
   let captured: unknown = undefined
   server.use(
     http.post(MEMBERSHIP_APPLICATION_URL, async ({ request }) => {
       captured = await request.json()
-      return HttpResponse.json({ success: true })
+      return responseBuilder()
     }),
   )
 
@@ -290,6 +293,26 @@ describe('mitgliedschaft form — membership application payload', () => {
 
     expect(document.querySelector<HTMLDivElement>('#summary #birthday')?.textContent).toBe(
       GERMAN_BIRTHDAY,
+    )
+  })
+
+  it('shows the backend validation message in the toast instead of the generic error', async () => {
+    const VALIDATION_MESSAGE =
+      'Bitte gib für Tina ein gültiges Geburtsdatum im Format TT.MM.JJJJ ein.'
+
+    const notifications: { title: string; message: string; error: boolean }[] = []
+    document.addEventListener('show-notification', (event) => {
+      notifications.push((event as CustomEvent).detail)
+    })
+
+    await submitForm('Youth', () => HttpResponse.text(VALIDATION_MESSAGE, { status: 400 }))
+
+    expect(notifications).toHaveLength(1)
+    expect(notifications[0]?.title).toBe('Mitgliedschaft')
+    expect(notifications[0]?.message).toBe(VALIDATION_MESSAGE)
+    expect(notifications[0]?.error).toBe(true)
+    expect(document.querySelector<HTMLDivElement>('#success')?.classList.contains('hidden')).toBe(
+      true,
     )
   })
 })

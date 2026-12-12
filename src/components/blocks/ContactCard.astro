@@ -157,7 +157,7 @@ function contactMethodDescription(methodType: ContactMethodType) {
 </contact-card>
 
 <script>
-  import { sendContactMessage } from '@/api/forms'
+  import { GENERIC_ERROR_MESSAGE, backendErrorMessage, sendContactMessage } from '@/api/forms'
   import { checkRequiredInput, clearCustomValidityOnInput } from '@/client/forms'
   import { notify } from '@/client/notifications'
   import { reportError } from '@/client/rollbar'
@@ -215,6 +215,7 @@ function contactMethodDescription(methodType: ContactMethodType) {
           if (!recipient || !name || !email || !message) return
 
           let success = false
+          let failureMessage: string | undefined
           const button = form?.querySelector<HTMLButtonElement>('button[type="submit"]')
           try {
             if (button) button.disabled = true
@@ -224,16 +225,18 @@ function contactMethodDescription(methodType: ContactMethodType) {
             const emailVal = email.value
             const phoneVal = phone?.value
             const messageVal = message.value
-            success = (
-              await sendContactMessage(
-                recipientVal,
-                nameVal,
-                emailVal,
-                phoneVal,
-                messageVal,
-                token,
-              )
-            ).ok
+            const response = await sendContactMessage(
+              recipientVal,
+              nameVal,
+              emailVal,
+              phoneVal,
+              messageVal,
+              token,
+            )
+            success = response.ok
+            if (!success) {
+              failureMessage = await backendErrorMessage(response)
+            }
             if (success) {
               if (name) name.value = ''
               if (email) email.value = ''
@@ -252,11 +255,7 @@ function contactMethodDescription(methodType: ContactMethodType) {
           if (success) {
             notify('Kontakt', 'Danke für deine Nachricht. Wir melden uns umgehend bei Dir.')
           } else {
-            notify(
-              'Kontakt',
-              'Es ist ein Fehler aufgetreten. Bitte versuche es später noch einmal.',
-              true,
-            )
+            notify('Kontakt', failureMessage ?? GENERIC_ERROR_MESSAGE, true)
           }
         })
       }

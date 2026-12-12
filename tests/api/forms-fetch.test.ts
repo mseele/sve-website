@@ -1,12 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
-import { manageSubscription, sendContactMessage } from '@/api/forms'
+import {
+  GENERIC_ERROR_MESSAGE,
+  backendErrorMessage,
+  manageSubscription,
+  membershipApplication,
+  sendContactMessage,
+} from '@/api/forms'
 import { server } from '../mocks/server'
+import { BACKEND_API } from '../mocks/backend'
 import {
   CONTACT_MESSAGE_URL,
   NEWS_SUBSCRIBE_URL,
   NEWS_UNSUBSCRIBE_URL,
 } from '../mocks/handlers/forms'
+
+const MEMBERSHIP_APPLICATION_URL = `${BACKEND_API}/membership/application`
 
 describe('sendContactMessage — mutating POST contact route', () => {
   it('asserts request shape: URL, POST, Content-Type application/json, body shape {type, to, name, email, phone, message, token}', async () => {
@@ -95,6 +104,84 @@ describe('sendContactMessage — mutating POST contact route', () => {
     const response = await sendContactMessage('to', 'n', 'e', undefined, 'm', 't')
     expect(response.ok).toBe(false)
     expect(response.status).toBe(500)
+  })
+})
+
+describe('membershipApplication — mutating POST membership route', () => {
+  it('returns the raw 2xx Response (caller proceeds with response.ok)', async () => {
+    server.use(http.post(MEMBERSHIP_APPLICATION_URL, () => HttpResponse.json({ success: true })))
+
+    const response = await membershipApplication({}, 'token')
+    expect(response.ok).toBe(true)
+    expect(response.status).toBe(200)
+  })
+
+  it('failure path: returns the raw 4xx Response so the caller can read the body', async () => {
+    // the backend answers validation failures with a plain-text German body
+    server.use(
+      http.post(MEMBERSHIP_APPLICATION_URL, () =>
+        HttpResponse.text(
+          'Bitte gib für Tina ein gültiges Geburtsdatum im Format TT.MM.JJJJ ein.',
+          { status: 400 },
+        ),
+      ),
+    )
+
+    const response = await membershipApplication({}, 'token')
+    expect(response.ok).toBe(false)
+    expect(response.status).toBe(400)
+    expect(await response.text()).toBe(
+      'Bitte gib für Tina ein gültiges Geburtsdatum im Format TT.MM.JJJJ ein.',
+    )
+  })
+})
+
+describe('backendErrorMessage — user-facing message for a backend Response', () => {
+  const VALIDATION_MESSAGE =
+    'Bitte gib für Tina ein gültiges Geburtsdatum im Format TT.MM.JJJJ ein.'
+
+  it('returns the plain-text body of a 400 response (backend ValidationError)', async () => {
+    const response = new Response(VALIDATION_MESSAGE, { status: 400 })
+    expect(await backendErrorMessage(response)).toBe(VALIDATION_MESSAGE)
+  })
+
+  it('returns the plain-text body of a 409 response (backend ConflictError)', async () => {
+    const response = new Response('Du bist bereits Mitglied.', { status: 409 })
+    expect(await backendErrorMessage(response)).toBe('Du bist bereits Mitglied.')
+  })
+
+  it('falls back to the generic message for a 5xx response (body is internal/English)', async () => {
+    const response = new Response('An internal error occurred. Please try again later.', {
+      status: 500,
+    })
+    expect(await backendErrorMessage(response)).toBe(GENERIC_ERROR_MESSAGE)
+  })
+
+  it('falls back to the generic message when the 4xx body is empty', async () => {
+    const response = new Response('', { status: 400 })
+    expect(await backendErrorMessage(response)).toBe(GENERIC_ERROR_MESSAGE)
+  })
+
+  it('falls back to the generic message when reading the body fails', async () => {
+    const response = new Response('irrelevant', { status: 400 })
+    response.text = () => Promise.reject(new Error('network interrupted'))
+    expect(await backendErrorMessage(response)).toBe(GENERIC_ERROR_MESSAGE)
+  })
+
+  it('falls back to the generic message for an oversized 4xx body', async () => {
+    const response = new Response('x'.repeat(1000), { status: 400 })
+    expect(await backendErrorMessage(response)).toBe(GENERIC_ERROR_MESSAGE)
+  })
+
+  it('falls back to the generic message for a successful response', async () => {
+    const response = new Response('{"success":true}')
+    expect(await backendErrorMessage(response)).toBe(GENERIC_ERROR_MESSAGE)
+  })
+
+  it('exposes the generic message as a constant for callers', () => {
+    expect(GENERIC_ERROR_MESSAGE).toBe(
+      'Es ist ein Fehler aufgetreten. Bitte versuche es später noch einmal.',
+    )
   })
 })
 

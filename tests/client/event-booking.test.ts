@@ -267,6 +267,22 @@ describe('bookEvent — mutating POST booking route', () => {
     })
     expect(callback).not.toHaveBeenCalled()
   })
+
+  it('surfaces the backend validation message from a plain-text 4xx body', async () => {
+    // the backend answers validation failures with a plain-text German body
+    server.use(
+      http.post(EVENTS_BOOKING_URL, () =>
+        HttpResponse.text('Dieses Event ist bereits ausgebucht.', { status: 409 }),
+      ),
+    )
+
+    const result = await bookEvent(sampleBooking, 'tok', vi.fn())
+
+    expect(result).toEqual({
+      success: false,
+      message: 'Dieses Event ist bereits ausgebucht.',
+    })
+  })
 })
 
 describe('prebooking — GET pre-booking route', () => {
@@ -320,7 +336,7 @@ describe('prebooking — GET pre-booking route', () => {
   })
 
   it('returns the failure object when the backend responds non-2xx', async () => {
-    server.use(http.get(prebookingUrl('bad'), () => HttpResponse.json({}, { status: 404 })))
+    server.use(http.get(prebookingUrl('bad'), () => HttpResponse.text('', { status: 404 })))
     expect(await prebooking('bad')).toEqual({
       success: false,
       message: 'Es ist ein Fehler aufgetreten. Bitte versuche es später noch einmal.',
@@ -366,7 +382,7 @@ describe('prebookWithIban — mutating POST iban route', () => {
   })
 
   it('returns the failure object on non-2xx', async () => {
-    server.use(http.post(prebookingIbanUrl('hash-Z'), () => HttpResponse.json({}, { status: 400 })))
+    server.use(http.post(prebookingIbanUrl('hash-Z'), () => HttpResponse.text('', { status: 400 })))
     expect(await prebookWithIban('hash-Z', 'DE89370400440532013000')).toEqual({
       success: false,
       message: 'Es ist ein Fehler aufgetreten. Bitte versuche es später noch einmal.',

@@ -1,8 +1,8 @@
-import { test, expect, VALID_IBAN, TEST_EMAIL } from './setup'
+import { test, expect, assertNotification, VALID_IBAN, TEST_EMAIL } from './setup'
 
-test('membership form happy path', async ({ page, backend }) => {
-  await page.goto('/mitgliedschaft')
+const VALIDATION_MESSAGE = 'Bitte gib für Max ein gültiges Geburtsdatum im Format TT.MM.JJJJ ein.'
 
+async function fillMembershipForm(page: import('@playwright/test').Page) {
   // Step 1: membership type.
   await page.locator('#AdultActive').check()
   await page.locator('#type button#next').click()
@@ -26,6 +26,12 @@ test('membership form happy path', async ({ page, backend }) => {
   await payment.locator('#account_owner').fill('Max Mustermann')
   await payment.locator('#approve_payment').check()
   await payment.locator('button#next').click()
+}
+
+test('membership form happy path', async ({ page, backend }) => {
+  await page.goto('/mitgliedschaft')
+
+  await fillMembershipForm(page)
 
   // Step 4: summary.
   await expect(page.locator('#summary #membership_type')).toContainText('Erwachsener Aktive')
@@ -50,4 +56,32 @@ test('membership form happy path', async ({ page, backend }) => {
   // the backend parses birthdays strictly as DD.MM.YYYY
   expect(payload?.birthday).toBe('01.01.1990')
   expect(payload?.token).toBe('test-token')
+})
+
+test('membership form shows the backend validation message on a 400 response', async ({
+  page,
+  backend,
+}) => {
+  // The backend answers validation failures with a plain-text German body.
+  // This route is registered after the fixture route, so it takes precedence.
+  await page.route('**/membership/application', (route) =>
+    route.fulfill({
+      status: 400,
+      contentType: 'text/plain',
+      body: VALIDATION_MESSAGE,
+    }),
+  )
+
+  await page.goto('/mitgliedschaft')
+
+  await fillMembershipForm(page)
+
+  await page.locator('#approve_membership').check()
+  await page.locator('#summary button#next').click()
+
+  await assertNotification(page, 'Mitgliedschaft', VALIDATION_MESSAGE)
+  // the form stays on the summary step instead of moving to the success page
+  await expect(page.locator('#form #success')).toBeHidden()
+  // the failure route handled the request; no application was recorded
+  expect(backend.membership).toHaveLength(0)
 })
