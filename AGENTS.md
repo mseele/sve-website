@@ -26,7 +26,7 @@ Astro-based static website for SV Eutingen 1947 e.V. Uses TypeScript, Tailwind C
 
 ```
 src/
-├── api/           # API clients (Contentful, backend)
+├── api/           # API clients. contentful.ts: teams, sponsors. events-server.ts: events/fitness, fetched from sve-backend at build time — event pages and form fields are baked from backend data, never Contentful.
 ├── client/        # Browser-side JavaScript
 ├── components/
 │   ├── blocks/    # Page section components
@@ -65,6 +65,6 @@ Access via `import.meta.env.*`:
 
 ## Agent Skills
 
-- **Issue tracker**: GitHub issues in `mseele/sve-website`; external PRs are not triage items. See `docs/agents/issue-tracker.md`.
+- **Issue tracker**: GitHub issues in `mseele/sve-website`, managed via the `gh` CLI; external PRs are not triage items. See `docs/agents/issue-tracker.md`.
 - **Triage labels**: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
 - **Domain docs**: single-context repo; read `CONTEXT.md` and `docs/adr/` at the root. See `docs/agents/domain.md`.
