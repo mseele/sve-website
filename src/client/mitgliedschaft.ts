@@ -8,6 +8,7 @@ import {
 } from '@/client/forms'
 import { notify } from '@/client/notifications'
 import { reportError } from '@/client/rollbar'
+import type { MembershipApplication, MembershipFamilyMember } from '@/types'
 import '@hcaptcha/vanilla-hcaptcha'
 import type { VanillaHCaptchaWebComponent } from '@hcaptcha/vanilla-hcaptcha'
 
@@ -264,6 +265,8 @@ export function init() {
           return approve_membership.reportValidity()
         }
 
+        // Required inputs are validated before the form reaches this step; the
+        // assertion narrows DOM-derived values to the schema's required fields.
         const payload = {
           newsletter: current?.querySelector<HTMLInputElement>('#newsletter')?.checked === true,
           ...collectData(
@@ -271,7 +274,7 @@ export function init() {
             personal_data_container!,
             payment_data_container!,
           ),
-        }
+        } as MembershipApplication
 
         try {
           button.disabled = true
@@ -340,9 +343,7 @@ function collectData(
   const birthday = personal_data_container.querySelector<HTMLInputElement>('#birthday')?.value
   const iban = payment_data_container.querySelector<HTMLInputElement>('#iban')?.value
 
-  let familiy_members_data:
-    | { first_name: string; last_name: string; birthday: string }[]
-    | undefined = undefined
+  let familiy_members_data: MembershipFamilyMember[] | undefined = undefined
   if (membership_checkbox?.name === 'Family') {
     const familiy_members =
       personal_data_container.querySelectorAll<HTMLDivElement>('#familiy_member')

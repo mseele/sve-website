@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "api:types": "bun scripts/generate-api-types.ts",
     "build:e2e": "node scripts/build-e2e.ts",
     "check": "oxlint src/ && astro sync && tsrs --noEmit --runExternalCode && vitest run && bun run test:e2e",
     "test": "vitest run",
